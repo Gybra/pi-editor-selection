@@ -224,13 +224,15 @@ class SelectionEditor extends CustomEditor {
     this.tui.requestRender();
   }
 
-  private visualLines() {
-    // ponytail: use Pi's private visual map until it exposes a public wrapped-line API.
+  private visualLines(width?: number) {
+    // shortcut: use Pi's private visual layout until it exposes a public wrapped-line API.
     const editor = this as unknown as {
-      buildVisualLineMap(width: number): { logicalLine: number; startCol: number; length: number }[];
+      getVisualLayout?(width: number): { rows: { logicalLine: number; startCol: number; length: number }[] };
+      buildVisualLineMap?(width: number): { logicalLine: number; startCol: number; length: number }[];
       lastWidth: number;
     };
-    return editor.buildVisualLineMap(editor.lastWidth);
+    const targetWidth = width ?? editor.lastWidth;
+    return editor.getVisualLayout?.(targetWidth).rows ?? editor.buildVisualLineMap?.(targetWidth) ?? [];
   }
 
   private visualLineCount(): number {
@@ -353,10 +355,7 @@ class SelectionEditor extends CustomEditor {
       textOffset += (lines[line] ?? "").length + (line < lines.length - 1 ? 1 : 0);
     }
 
-    // ponytail: use Pi's private visual map until it exposes a public wrapped-line API.
-    const visualLines = (this as unknown as {
-      buildVisualLineMap(width: number): { logicalLine: number; startCol: number; length: number }[];
-    }).buildVisualLineMap(layoutWidth);
+    const visualLines = this.visualLines(layoutWidth);
     for (let index = 0; index < visualLines.length; index++) {
       const visualLine = visualLines[index]!;
       const start = lineOffsets[visualLine.logicalLine] ?? 0;
