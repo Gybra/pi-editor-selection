@@ -483,3 +483,22 @@ test("drag above the prompt selects up to the first line", () => {
     tui.stop();
   }
 });
+
+test("falls back to buildVisualLineMap on older Pi hosts", () => {
+  const { editor } = createEditor();
+  editor.setText("abcdef");
+  const legacy = editor as unknown as {
+    getVisualLayout?: unknown;
+    buildVisualLineMap?: (width: number) => { logicalLine: number; startCol: number; length: number }[];
+    visualLines: (width?: number) => { logicalLine: number; startCol: number; length: number }[];
+  };
+  let receivedWidth = 0;
+  legacy.getVisualLayout = undefined;
+  legacy.buildVisualLineMap = (width: number) => {
+    receivedWidth = width;
+    return [{ logicalLine: 0, startCol: 0, length: 6 }];
+  };
+
+  assert.deepEqual(legacy.visualLines(18), [{ logicalLine: 0, startCol: 0, length: 6 }]);
+  assert.equal(receivedWidth, 18);
+});
